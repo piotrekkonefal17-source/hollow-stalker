@@ -1,0 +1,41 @@
+package com.hollow;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+@Mod(HollowMod.ID)
+public class HollowMod {
+    public static final String ID = "hollow";
+    static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
+    static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, ID);
+    static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<HollowEntity>> STALKER = ENTITIES.register("stalker",
+        () -> EntityType.Builder.of(HollowEntity::new, MobCategory.MONSTER).sized(0.7F, 2.1F).clientTrackingRange(10).build("stalker"));
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC = SOUNDS.register("boss_music",
+        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(ID, "boss_music")));
+    public static final DeferredHolder<Item, Item> EGG = ITEMS.register("stalker_spawn_egg",
+        () -> new DeferredSpawnEggItem(STALKER, 0xB00000, 0x000000, new Item.Properties()));
+
+    public HollowMod(IEventBus bus) {
+        ENTITIES.register(bus);
+        ITEMS.register(bus);
+        SOUNDS.register(bus);
+        bus.addListener((EntityAttributeCreationEvent e) -> e.put(STALKER.get(), HollowEntity.attributes().build()));
+        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(EGG.get());
+        });
+    }
+}
